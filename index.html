@@ -29,10 +29,12 @@ main[data-state="error"] .fill{--p:0%}
 <p class="status" id="status" role="status" aria-live="polite">Conectando ao sistema de cotações...</p><button id="retry" hidden type="button">Tentar novamente</button><noscript>Ative o JavaScript para continuar.</noscript><footer>Ita Corretora de Seguros · Acesso exclusivo às cotações</footer></main><div id="burst" aria-hidden="true"></div>
 <script>
 'use strict';
-const backend='https://pac-ita-workspace.onrender.com';
 const panel=document.getElementById('panel'),heading=document.getElementById('heading'),description=document.getElementById('description'),status=document.getElementById('status'),retry=document.getElementById('retry'),logo=document.getElementById('logo'),fill=document.getElementById('fill'),pct=document.getElementById('pct');
 const params=new URLSearchParams(location.search);
-const name=params.get('imobiliaria'),token=params.get('token');
+const imobCount=params.getAll('imobiliaria').length, cartCount=params.getAll('carteirista').length;
+const tipo=imobCount===1&&cartCount===0?'imobiliaria':cartCount===1&&imobCount===0?'carteirista':null;
+const backend=tipo==='carteirista'?'https://pac-carteirista.onrender.com':'https://pac-ita-workspace.onrender.com';
+const name=tipo?params.get(tipo):null,token=params.get('token');
 let running=false,progress=0,ticker=null;
 function setProgress(value){progress=Math.max(0,Math.min(100,value));fill.style.setProperty('--p',progress+'%');pct.textContent=Math.round(progress)+'%';logo.setAttribute('aria-valuenow',Math.round(progress));}
 function startTicker(){stopTicker();setProgress(0);ticker=setInterval(()=>{setProgress(progress+(92-progress)*0.04);},400);}
@@ -49,8 +51,8 @@ function expandAndGo(url){
 }
 async function start(){
  if(running)return;
- if(!name||!token||!/^[a-f0-9]{64}$/i.test(token)||params.getAll('imobiliaria').length!==1||params.getAll('token').length!==1){fail('Link inválido','Utilize o link exclusivo enviado pela equipe Ita.',false);return;}
- running=true;panel.dataset.state='loading';heading.textContent='Estamos preparando suas cotações';description.textContent='Estamos conectando ao sistema para disponibilizar as informações da sua imobiliária.';retry.hidden=true;startTicker();
+ if(!tipo||!name||!name.trim()||!token||!/^[a-f0-9]{64}$/i.test(token)||params.getAll('token').length!==1){fail('Link inválido','Utilize o link exclusivo enviado pela equipe Ita.',false);return;}
+ running=true;panel.dataset.state='loading';heading.textContent='Estamos preparando suas cotações';description.textContent=tipo==='carteirista'?'Estamos conectando ao sistema para disponibilizar as informações da sua carteira.':'Estamos conectando ao sistema para disponibilizar as informações da sua imobiliária.';retry.hidden=true;startTicker();
  const deadline=Date.now()+120000;
  while(Date.now()<deadline){
   status.textContent='Conectando ao sistema de cotações...';
@@ -59,7 +61,7 @@ async function start(){
    const response=await fetch(backend+'/health',{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal});
    if(response.ok&&(response.headers.get('content-type')||'').includes('application/json')){
     const result=await response.json();
-    if(result.ok===true){const target=new URL('/',backend);target.searchParams.set('imobiliaria',name);target.searchParams.set('token',token);stopTicker();setProgress(100);status.textContent='Conexão estabelecida.';setTimeout(()=>expandAndGo(target.href),600);return;}
+    if(result.ok===true){const target=new URL('/',backend);target.searchParams.set(tipo,name);target.searchParams.set('token',token);stopTicker();setProgress(100);status.textContent='Conexão estabelecida.';setTimeout(()=>expandAndGo(target.href),600);return;}
    }
   }catch(e){}finally{clearTimeout(timer);}
   status.textContent='O sistema está iniciando. A conexão será retomada automaticamente.';

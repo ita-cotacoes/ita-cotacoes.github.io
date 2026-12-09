@@ -41,6 +41,7 @@ function stopTicker(){if(ticker){clearInterval(ticker);ticker=null;}}
 function fail(title,message,canRetry){stopTicker();setProgress(0);panel.dataset.state='error';heading.textContent=title;description.textContent=message;status.textContent='';retry.hidden=!canRetry;}
 function expandAndGo(url){
  if(matchMedia('(prefers-reduced-motion: reduce)').matches){location.replace(url);return;}
+ document.documentElement.style.overflow='hidden';
  const rect=logo.getBoundingClientRect(),burst=document.getElementById('burst');
  const cx=rect.left+rect.width*0.947,cy=rect.top+rect.height*0.863,startRadius=rect.width*28/274/2;
  const endRadius=Math.hypot(Math.max(cx,innerWidth-cx),Math.max(cy,innerHeight-cy))+2;

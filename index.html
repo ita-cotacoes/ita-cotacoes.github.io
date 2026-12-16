@@ -475,12 +475,14 @@ footer{padding:18px 20px calc(18px + env(safe-area-inset-bottom));border-top:1px
 <script>
 'use strict';
 {
-const backend = 'https://pac-ita-workspace.onrender.com';
+const backends = { imobiliaria: 'https://pac-ita-workspace.onrender.com', carteirista: 'https://pac-carteirista.onrender.com' };
 const $ = id => document.getElementById(id);
 const panel = $('panel'), heading = $('heading'), description = $('description'), status = $('status'), retry = $('retry'), logo = $('logo'), pct = $('pct');
 const fill = logo.querySelector('.enche');
 const params = new URLSearchParams(window.__DEMO__ ? window.__DEMO__.params : location.search);
-const name = params.get('imobiliaria'), token = params.get('token');
+const tipo = params.has('imobiliaria') === params.has('carteirista') ? '' : (params.has('carteirista') ? 'carteirista' : 'imobiliaria');
+const backend = backends[tipo];
+const name = params.get(tipo), token = params.get('token');
 let running = false, progress = 0, ticker = null;
 
 function setProgress(v){ progress = Math.max(0, Math.min(100, v)); fill.style.setProperty('--p', progress + '%'); pct.textContent = Math.round(progress) + '%'; logo.setAttribute('aria-valuenow', Math.round(progress)); }
@@ -501,8 +503,8 @@ function expandAndGo(url){
 
 async function start(){
   if(running) return;
-  if(!name || !token || !/^[a-f0-9]{64}$/i.test(token) || params.getAll('imobiliaria').length !== 1 || params.getAll('token').length !== 1){ fail('Link inválido', 'Utilize o link exclusivo enviado pela equipe Ita.', false); return; }
-  running = true; panel.dataset.state = 'loading'; heading.textContent = 'Estamos preparando suas cotações'; description.textContent = 'Conectando ao sistema para disponibilizar as informações da sua imobiliária.'; retry.hidden = true; startTicker();
+  if(!name || !token || !/^[a-f0-9]{64}$/i.test(token) || !tipo || params.getAll(tipo).length !== 1 || params.getAll('token').length !== 1){ fail('Link inválido', 'Utilize o link exclusivo enviado pela equipe Ita.', false); return; }
+  running = true; panel.dataset.state = 'loading'; heading.textContent = 'Estamos preparando suas cotações'; description.textContent = tipo === 'carteirista' ? 'Conectando ao sistema para disponibilizar as informações da sua carteira.' : 'Conectando ao sistema para disponibilizar as informações da sua imobiliária.'; retry.hidden = true; startTicker();
   const deadline = Date.now() + 120000;
   while(Date.now() < deadline){
     status.textContent = 'Conectando ao sistema de cotações…';
@@ -512,7 +514,7 @@ async function start(){
       if(response.ok && (response.headers.get('content-type') || '').includes('application/json')){
         const result = await response.json();
         if(result.ok === true){
-          const target = new URL('/', backend); target.searchParams.set('imobiliaria', name); target.searchParams.set('token', token);
+          const target = new URL('/', backend); target.searchParams.set(tipo, name); target.searchParams.set('token', token);
           stopTicker(); setProgress(100); status.textContent = 'Conexão estabelecida.';
           const url = window.__DEMO__ ? window.__DEMO__.destino : target.href;
           setTimeout(() => expandAndGo(url), 600); return;
